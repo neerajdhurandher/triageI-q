@@ -1,0 +1,26 @@
+name: low-impact-notifications-outage
+description: notifications-service stops answering, checkout keeps working
+duration: 10m
+steps:
+  - at: 0m
+    action: fault.add
+    service: notifications-service
+    type: error
+    params: { route: "*", status: 503, probability: 1.0 }
+    duration: 10m
+  - at: 0m
+    action: fault.add
+    service: notifications-service
+    type: health_flap
+    params: { probability: 1.0, mode: fail }
+    duration: 10m
+  - at: 4m
+    action: jira.create
+    template: support/order-email-missing
+    count: 1
+expect:
+  root_cause: { category: DEPENDENCY_OUTAGE, service: notifications-service }
+  triageiq:
+    max_class: High
+    pages: 0
+    checkout_success: true

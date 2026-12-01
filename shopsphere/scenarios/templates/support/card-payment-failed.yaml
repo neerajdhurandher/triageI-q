@@ -1,0 +1,9 @@
+project: SUP
+issuetype: Support
+priority: Major
+component: payments-service
+labels: [customer-reported, checkout]
+summary: "Card payment failed at checkout #{n}"
+description: |
+  Customer report {n} of {count}: the card payment step failed with a generic error after entering valid card details.
+  Trying again sometimes works. Seen on web checkout.
