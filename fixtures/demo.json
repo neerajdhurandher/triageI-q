@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {"id":"CHG-000123","service":"payments-service","summary":"Deploy payments-service 2.14.0","occurred_at":"2026-12-01T07:36:00Z"},
+    {"id":"CHG-000110","service":"payments-service","summary":"Update payment retry timeout","occurred_at":"2026-12-01T06:51:00Z"}
+  ],
+  "issues": [
+    {"key":"INC-1423","fields":{"summary":"Card authorization timed out on request 4812","description":"Checkout could not authorize the payment.","components":[{"name":"payments-service"}],"priority":{"name":"Blocker"},"issuetype":{"name":"Incident"},"status":{"statusCategory":{"key":"new"}},"updated":"2026-12-01T07:42:00Z"}},
+    {"key":"INC-1424","fields":{"summary":"Card authorization timed out on request 5723","components":[{"name":"payments-service"}],"priority":{"name":"Major"},"issuetype":{"name":"Incident"},"status":{"statusCategory":{"key":"new"}},"updated":"2026-12-01T07:44:00Z"}},
+    {"key":"INC-1425","fields":{"summary":"Receipt email retry delayed","components":[{"name":"notifications-service"}],"priority":{"name":"Trivial"},"issuetype":{"name":"Incident"},"status":{"statusCategory":{"key":"new"}},"updated":"2026-12-01T07:46:00Z"}}
+  ]
+}

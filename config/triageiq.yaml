@@ -1,0 +1,7 @@
+rule_version: "2026-12-01.1"
+cluster_window_hours: 24
+lookback_minutes: 60
+change_tau_minutes: 30
+spike_multiplier: 10
+weights: {severity: 0.30, blast_radius: 0.20, velocity: 0.15, impact: 0.15, recurrence: 0.10, change_proximity: 0.10}
+thresholds: {Blocker: 85, Critical: 70, High: 50, Normal: 25}

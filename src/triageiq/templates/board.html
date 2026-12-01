@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="eyebrow">Incident operations / overview</p>
+<h1>Triage board</h1>
+<p class="sub">Issues grouped by signature, ranked by impact, and linked to the evidence behind each decision.</p>
+<div class="stats">
+  <div><small>Active critical or blocker</small><strong>{{ urgent }}</strong></div>
+  <div><small>Incident clusters</small><strong>{{ clusters|length }}</strong></div>
+  <div><small>Jira events</small><strong>{{ count }}</strong></div>
+</div>
+<section><div class="heading"><h2>Ranked clusters</h2><span class="tag">{{ health.mode }} data</span></div>
+{% if clusters %}
+<div class="scroll"><table><thead><tr><th>Class</th><th>Incident / service</th><th>Score</th><th>Events</th><th>Owner</th><th>State</th></tr></thead><tbody>
+{% for c in clusters %}
+<tr><td><span class="badge {{ c.class|lower }}">{{ c.class }}</span></td><td><a href="/clusters/{{ c.id }}">{{ c.title }}</a><small>{{ c.service }}</small></td>
+<td>{{ "%.1f"|format(c.score) }}</td><td>{{ c.event_count }}</td><td>{{ c.owner }}</td><td>{{ c.state }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}<p>No issues ingested. Run <code>triageiq sync</code> for local Jira, or load the offline demo into a separate database.</p>{% endif %}</section>
+<section><h2>Source activity</h2><p class="muted">Last recorded operations, not live connectivity checks.</p>
+<dl class="facts"><dt>Jira sync</dt><dd>{{ health.adapters.jira.last_sync }}{% if health.adapters.jira.last_success_at %} &middot; {{ health.adapters.jira.last_success_at }}{% endif %}</dd>
+{% for name in ['humio','beacon','changes','slack'] %}<dt>{{ name|title }}</dt><dd>{{ health.adapters[name]|replace('_',' ') }}</dd>{% endfor %}</dl></section>
+{% endblock %}

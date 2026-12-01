@@ -1,0 +1,16 @@
+services:
+  - name: orders-service
+    jira_component: orders-service
+    tier: 0
+    owner_team: team-checkout
+    depends_on: [{service: payments-service, kind: sync}]
+  - name: payments-service
+    jira_component: payments-service
+    tier: 0
+    owner_team: team-payments
+    depends_on: []
+  - name: notifications-service
+    jira_component: notifications-service
+    tier: 3
+    owner_team: team-engagement
+    depends_on: []
