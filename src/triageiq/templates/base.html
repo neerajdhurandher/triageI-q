@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Incident desk{% endblock %} | TriageIQ</title>
+  <link rel="stylesheet" href="/static/desk.css">
+</head>
+<body>
+  <header><nav aria-label="Main"><a class="brand" href="/">Triage<span>IQ</span></a>
+    <a href="/">Triage board</a><a href="/noise">Noise ledger</a><a href="/docs">API</a></nav></header>
+  <main>{% block content %}{% endblock %}</main>
+  <footer>TriageIQ &middot; Local incident desk &middot; Read-only dashboard</footer>
+</body>
+</html>

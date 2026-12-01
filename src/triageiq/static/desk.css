@@ -1,0 +1,21 @@
+:root{font:16px/1.5 system-ui,sans-serif;color:#142d34;background:#f4f7f5}
+*{box-sizing:border-box}body{margin:0}header{background:#122f37;color:#fff}
+nav,main,footer{max-width:1160px;margin:auto;padding:0 28px}
+nav{min-height:66px;display:flex;align-items:center;gap:24px}nav a{color:#e5efeb;font-size:.95rem;text-decoration:none}
+nav a:hover,a:hover{text-decoration:underline}.brand{margin-right:auto;font-size:1.55rem;font-weight:800;letter-spacing:-.06em}.brand span{color:#8ce4c5}
+main{padding-top:36px}a{color:#0a665c;text-underline-offset:3px}
+h1,h2,h3,p{margin:0 0 .65rem}h1{font-size:clamp(2rem,4vw,3.25rem);line-height:1.15;letter-spacing:-.045em}
+h2{font-size:1.25rem;letter-spacing:-.02em}h3{margin-top:1rem}
+.eyebrow,small,.muted,.sub,footer{color:#4b6568}.eyebrow{font-size:.76rem;font-weight:750;letter-spacing:.1em;text-transform:uppercase}
+.sub{max-width:72ch;margin-bottom:1.5rem}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.stats div,section{border:1px solid #d5e0dc;border-radius:12px;background:white;padding:20px}
+.stats div:first-child{border-top:3px solid #af4138}.stats strong{font-size:2rem}small{display:block;font-size:.83rem}
+section{margin:18px 0}.heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.tag,.badge{display:inline-block;font-size:.8rem;font-weight:700;border-radius:5px;padding:2px 8px;background:#edf2f0}
+.critical,.blocker{background:#fce5e0;color:#8f2f25}.high{background:#fff1cc;color:#774710}.noise{color:#495b60}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:10px 8px;border-bottom:1px solid #e5ece8}
+thead th{font-size:.78rem;color:#536969}td a{font-weight:650}article{padding:10px 0;border-bottom:1px solid #e5ece8}
+.facts{display:grid;grid-template-columns:minmax(5rem,8rem) 1fr;gap:4px 12px}.facts dt{font-weight:650}.facts dd{margin:0;overflow-wrap:anywhere}
+.note{margin:.75rem 0;padding:.5rem .75rem;border-left:3px solid #bd8d43;background:#fff8e9}
+code{overflow-wrap:anywhere;background:#eef3f1;padding:1px 4px}footer{padding-top:12px;padding-bottom:24px;font-size:.85rem}
+@media(max-width:640px){main,nav,footer{padding-left:14px;padding-right:14px}nav{gap:12px}.stats{gap:6px}.stats div,section{padding:12px}.stats strong{font-size:1.5rem}th,td{padding:7px}.heading{flex-wrap:wrap}}

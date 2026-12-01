@@ -1,0 +1,11 @@
+name: tokenizer_null_bug
+service: payments-service
+version: "2.14.0"
+description: Tokenizer refactor dereferences a missing card field for a share of card payments
+faults:
+  - type: exception
+    params:
+      point: payments.tokenize_card
+      exception: TypeError
+      message: "'NoneType' object is not subscriptable"
+      probability: 0.4

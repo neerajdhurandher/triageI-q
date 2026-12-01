@@ -1,0 +1,32 @@
+- id: health-ready
+  name: ServiceHealthCheckFailed
+  service: "*"
+  severity: major
+  type: health
+  path: /health/ready
+  timeout: 2s
+  failures_to_fire: 1
+  successes_to_resolve: 1
+
+- id: shipping-disk-usage
+  name: ShippingDiskUsageHigh
+  service: shipping-service
+  severity: warning
+  type: threshold
+  metric: disk_usage_ratio
+  match: {mount: "/"}
+  function: last
+  window: 1m
+  op: ">"
+  threshold: 0.70
+
+- id: notifications-queue-backlog
+  name: NotificationsQueueBacklog
+  service: notifications-service
+  severity: warning
+  type: threshold
+  metric: notification_queue_depth
+  function: last
+  window: 1m
+  op: ">"
+  threshold: 10

@@ -1,0 +1,46 @@
+name: hidden-critical-in-noise
+description: A noise storm, then six minutes later an orders-service migration locks the database
+duration: 16m
+steps:
+  - at: 0m
+    action: fault.add
+    service: notifications-service
+    type: health_flap
+    params: { probability: 0.5, mode: fail }
+    duration: 16m
+  - at: 0m
+    action: fault.add
+    service: shipping-service
+    type: resource_pressure
+    params: { resource: disk, ratio: 0.88 }
+    duration: 16m
+  - at: 1m
+    action: fault.add
+    service: notifications-service
+    type: exception
+    params: { point: notifications.send, exception: ConnectionError, message: smtp relay unreachable, probability: 0.8 }
+    duration: 12m
+  - at: 2m
+    action: fault.add
+    service: catalog-service
+    type: resource_pressure
+    params: { resource: memory, bytes: 700000000 }
+    duration: 12m
+  - at: 6m
+    action: migration
+    service: orders-service
+    name: add_index_orders_created_at
+    duration: 4m
+    author: dba-bot
+    as: orders_migration
+  - at: 8m
+    action: jira.create
+    template: support/checkout-timeout
+    count: 2
+    spread: 3m
+expect:
+  root_cause: { category: MIGRATION, service: orders-service, change: "@orders_migration" }
+  triageiq:
+    min_class: Critical
+    top_hypothesis: { type: CHANGE, service: orders-service }
+    missed_criticals: 0

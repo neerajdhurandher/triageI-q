@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ShopSphere Ops</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0f1419; --card:#18202a; --line:#2a3644; --text:#e6edf3; --muted:#8b98a5; --accent:#4c9aff; --bad:#ff6b6b; --ok:#3ecf8e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; gap:1rem; align-items:center; padding:.8rem 1.2rem; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:1.1rem; margin:0; }
+  header input { flex:1; max-width:22rem; }
+  main { display:grid; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); gap:1rem; padding:1rem 1.2rem; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:1rem; }
+  section h2 { margin:0 0 .7rem; font-size:.95rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  form { display:grid; grid-template-columns:7rem 1fr; gap:.4rem .6rem; align-items:center; }
+  form button { grid-column:2; justify-self:start; }
+  input, select, button { background:#0f1419; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:.4rem .55rem; font:inherit; }
+  button { cursor:pointer; background:var(--accent); border-color:var(--accent); color:#04111f; font-weight:600; }
+  button.secondary { background:transparent; color:var(--text); border-color:var(--line); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:.3rem .4rem; border-bottom:1px solid var(--line); vertical-align:top; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .muted { color:var(--muted); }
+  #toast { position:fixed; right:1rem; bottom:1rem; background:var(--card); border:1px solid var(--line); padding:.6rem .9rem; border-radius:6px; max-width:32rem; display:none; }
+  .wide { grid-column:1 / -1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ShopSphere Ops</h1>
+  <input id="token" type="password" placeholder="Admin token (needed for actions)" autocomplete="off">
+  <span class="muted" id="status"></span>
+</header>
+<main>
+  <section>
+    <h2>Deploy / rollback</h2>
+    <form id="deploy">
+      <label>Service</label><select name="service" class="services"></select>
+      <label>Version</label><input name="version" placeholder="2.14.0" required>
+      <label>Author</label><input name="author" value="ci-bot">
+      <label>Notes</label><input name="notes">
+      <button type="submit">Deploy</button>
+    </form>
+    <p></p>
+    <form id="rollback">
+      <label>Service</label><select name="service" class="services"></select>
+      <label>To version</label><input name="to_version" placeholder="2.13.4" required>
+      <button type="submit" class="secondary">Roll back</button>
+    </form>
+  </section>
+  <section>
+    <h2>Config / flag / migration</h2>
+    <form id="config">
+      <label>Service</label><select name="service" class="services"></select>
+      <label>Key</label><input name="key" placeholder="db_pool_size" required>
+      <label>Value</label><input name="value" required>
+      <button type="submit">Change config</button>
+    </form>
+    <p></p>
+    <form id="flag">
+      <label>Flag</label><input name="flag" placeholder="catalog.search_cache" required>
+      <label>Value</label><select name="value"><option>true</option><option>false</option></select>
+      <button type="submit">Set flag</button>
+    </form>
+    <p></p>
+    <form id="migration">
+      <label>Service</label><select name="service" class="services"></select>
+      <label>Name</label><input name="name" placeholder="add_index_orders_created_at" required>
+      <label>Duration</label><input name="duration" value="2m">
+      <button type="submit">Run migration</button>
+    </form>
+  </section>
+  <section>
+    <h2>Scenarios</h2>
+    <table id="scenarios"><tbody></tbody></table>
+    <h2 style="margin-top:1rem">Runs</h2>
+    <table id="runs"><tbody></tbody></table>
+  </section>
+  <section>
+    <h2>Traffic</h2>
+    <form id="traffic">
+      <label>Requests/s</label><input name="rps" type="number" step="1" min="0">
+      <label>Multiplier</label><input name="multiplier" type="number" step="0.1" min="0">
+      <button type="submit">Apply</button>
+    </form>
+    <p class="muted" id="trafficState"></p>
+  </section>
+  <section class="wide">
+    <h2>Change feed</h2>
+    <table id="changes">
+      <thead><tr><th>ID</th><th>Service</th><th>Kind</th><th>Summary</th><th>Status</th><th>Finished</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+<div id="toast"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const tokenInput = $("#token");
+tokenInput.value = sessionStorage.getItem("ops-token") || "";
+tokenInput.addEventListener("change", () => sessionStorage.setItem("ops-token", tokenInput.value));
+
+function toast(msg, bad) {
+  const t = $("#toast");
+  t.textContent = msg; t.style.display = "block"; t.style.borderColor = bad ? "var(--bad)" : "var(--line)";
+  clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.display = "none"), 5000);
+}
+
+async function api(method, path, body) {
+  const headers = { "Content-Type": "application/json" };
+  if (tokenInput.value) headers["X-Admin-Token"] = tokenInput.value;
+  const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || data.detail || res.statusText);
+  return data;
+}
+
+function coerce(v) {
+  if (v === "true") return true;
+  if (v === "false") return false;
+  return v !== "" && !isNaN(v) ? Number(v) : v;
+}
+
+function bind(id, path, shape) {
+  $(id).addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    try {
+      const out = await api("POST", path, shape ? shape(f) : f);
+      toast(`${out.id || out.name || "ok"}: ${out.summary || out.status || "accepted"}`);
+      refresh();
+    } catch (err) { toast(err.message, true); }
+  });
+}
+bind("#deploy", "/api/deploys");
+bind("#rollback", "/api/rollbacks");
+bind("#config", "/api/config-changes", (f) => ({ ...f, value: coerce(f.value) }));
+bind("#flag", "/api/flags", (f) => ({ ...f, value: coerce(f.value) }));
+bind("#migration", "/api/migrations");
+$("#traffic").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target));
+  const body = {};
+  for (const k of ["rps", "multiplier"]) if (f[k] !== "") body[k] = Number(f[k]);
+  try { await api("POST", "/api/traffic", body); toast("Traffic updated"); refresh(); } catch (err) { toast(err.message, true); }
+});
+
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function refresh() {
+  try {
+    const [svc, ch, sc, runs, tr] = await Promise.all([
+      fetch("/api/services").then((r) => r.json()),
+      fetch("/api/changes?limit=500").then((r) => r.json()),
+      fetch("/api/scenarios").then((r) => r.json()),
+      fetch("/api/scenario-runs").then((r) => r.json()),
+      fetch("/api/traffic").then((r) => r.json()),
+    ]);
+    $("#status").textContent = svc.services.map((s) => `${s.service.replace("-service", "")} ${s.version}`).join(" · ");
+    for (const sel of document.querySelectorAll("select.services")) {
+      if (sel.options.length === 0) sel.innerHTML = svc.services.map((s) => `<option>${esc(s.service)}</option>`).join("");
+    }
+    $("#changes tbody").innerHTML = ch.changes.slice().reverse().map((c) =>
+      `<tr><td><a href="${esc(c.ref_url)}" style="color:var(--accent)">${esc(c.id)}</a></td><td>${esc(c.service)}</td><td>${esc(c.kind)}</td><td>${esc(c.summary)}</td>` +
+      `<td class="${c.status === "completed" ? "ok" : c.status === "failed" ? "bad" : "muted"}">${esc(c.status)}</td><td class="muted">${esc(c.occurred_at || "")}</td></tr>`).join("");
+    $("#scenarios tbody").innerHTML = sc.scenarios.map((s) =>
+      `<tr><td><b>${esc(s.name)}</b><br><span class="muted">${esc(s.description)}</span></td><td>${esc(s.duration || "")}</td>` +
+      `<td><button data-run="${esc(s.name)}">Run</button></td></tr>`).join("");
+    $("#runs tbody").innerHTML = runs.runs.slice(0, 8).map((r) =>
+      `<tr><td>${esc(r.name)}<br><span class="muted">${esc(r.id)}</span></td><td>${esc(r.status)}</td><td>` +
+      (r.status === "paused" ? `<button data-resume="${esc(r.id)}">Resume</button> ` : "") +
+      (r.status === "running" || r.status === "paused" ? `<button class="secondary" data-stop="${esc(r.id)}">Stop</button>` : "") + `</td></tr>`).join("");
+    $("#trafficState").textContent = `${tr.enabled ? "on" : "off"} · ${tr.rps} rps × ${tr.multiplier}`;
+  } catch (err) { $("#status").textContent = "ops API unreachable"; }
+}
+
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-run],button[data-resume],button[data-stop]");
+  if (!b) return;
+  const [path, name] = b.dataset.run ? [`/api/scenarios/${b.dataset.run}/run`, b.dataset.run]
+    : b.dataset.resume ? [`/api/scenario-runs/${b.dataset.resume}/resume`] : [`/api/scenario-runs/${b.dataset.stop}/stop`];
+  try { await api("POST", path); toast(name ? `Started ${name}` : "Done"); refresh(); } catch (err) { toast(err.message, true); }
+});
+
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

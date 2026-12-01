@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ c.service }} incident{% endblock %}
+{% block content %}
+<p class="eyebrow"><a href="/">Incident desk</a> / cluster detail</p>
+<span class="badge {{ c.class|lower }}">{{ c.class }}</span><h1>{{ c.title }}</h1>
+<p class="sub">{{ c.service }} &middot; {{ c.owner }} &middot; {{ c.state }}</p>
+<section><div class="heading"><h2>Why this score?</h2><strong>{{ "%.1f"|format(c.score) }} / 100</strong></div>
+<div class="scroll"><table><thead><tr><th>Signal</th><th>Points</th><th>Reason</th></tr></thead><tbody>
+{% for name,signal in c.breakdown.signals.items() %}<tr><th>{{ name|replace('_',' ')|title }}</th><td>{{ "%.1f"|format(signal.contribution) }}</td><td>{{ signal.why }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% for rule in c.breakdown.overrides %}<p class="note">{{ rule }}</p>{% endfor %}<small>Rule version {{ c.breakdown.rule_version }}</small></section>
+<section><h2>Root cause analysis</h2>
+{% if c.rca %}
+<p class="muted">Snapshot at {{ c.rca.generated_at }} &middot; {{ c.rca.status }} evidence</p>
+{% for h in c.rca.hypotheses %}<article><strong>{{ h.rank }}. {{ h.title }}</strong> <span class="tag">{{ h.confidence }} confidence</span>
+<p>Evidence: {% for e in h.evidence %}<code>{{ e.ref }}</code> {{ e.excerpt }}{% endfor %}</p></article>
+{% else %}<p>No change evidence supports a ranked hypothesis yet.</p>{% endfor %}
+{% for action in c.rca.suggested_actions %}<p><b>Suggested check:</b> {{ action }}</p>{% endfor %}
+{% for caveat in c.rca.caveats %}<p class="note">{{ caveat }}</p>{% endfor %}
+<h3>Incident timeline</h3><ul>{% for e in c.rca.timeline %}<li>{{ e.t }} &middot; <code>{{ e.ref }}</code> {{ e.text }}</li>{% endfor %}</ul>
+<h3>Collectors</h3><dl class="facts">{% for name,status in c.rca.collector_status.items() %}<dt>{{ name|title }}</dt><dd>{{ status|replace('_',' ') }}</dd>{% endfor %}</dl>
+{% if c.rca.live_evidence %}<h3>Related observations</h3>
+<small>{{ c.rca.live_evidence.start }} to {{ c.rca.live_evidence.end }}</small>
+{% for name in ['humio','beacon'] %}{% set collector = c.rca.live_evidence[name] %}<h4>{{ name|title }} &middot; {{ collector.status }}</h4>
+{% if collector.error %}<p>{{ collector.error }}</p>{% elif not collector['items'] %}<p>No matches in this window.</p>{% endif %}
+{% for e in collector['items'] %}<p>{{ e.t }} &middot; <code>{{ e.ref }}</code> {{ e.text }}</p>{% endfor %}{% endfor %}{% endif %}
+{% else %}<p>No RCA was triggered for this cluster.</p>{% endif %}</section>
+<section><h2>Member events ({{ c.event_count }})</h2>
+{% for e in c.members %}<article><b>{{ e.key }}</b> &middot; {{ e.severity }} &middot; {{ e.status }}<small>{{ e.occurred_at }}</small><p>{{ e.title }}</p></article>{% endfor %}</section>
+{% if c.alerts %}<section><h2>Notification outbox</h2>{% for a in c.alerts %}<p><span class="tag">{{ a.delivery_status|replace('_',' ')|capitalize }}</span> {{ a.text }}</p>{% endfor %}</section>{% endif %}
+{% endblock %}

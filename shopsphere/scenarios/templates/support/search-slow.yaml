@@ -1,0 +1,9 @@
+project: SUP
+issuetype: Support
+priority: Critical
+component: catalog-service
+labels: [customer-reported, search]
+summary: "Product search is slow #{n}"
+description: |
+  Customer report {n} of {count}: searching for products takes many seconds to return results.
+  Browsing categories is fine.

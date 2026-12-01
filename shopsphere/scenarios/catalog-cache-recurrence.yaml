@@ -1,0 +1,22 @@
+name: catalog-cache-recurrence
+description: The catalog search cache is switched off, a repeat of two earlier incidents
+duration: 10m
+steps:
+  - at: 0m
+    action: flag
+    service: catalog-service
+    flag: catalog.search_cache
+    value: false
+    author: sre-bot
+    as: cache_off
+  - at: 3m
+    action: jira.create
+    template: support/search-slow
+    count: 2
+    spread: 3m
+expect:
+  root_cause: { category: FEATURE_FLAG, service: catalog-service, change: "@cache_off" }
+  triageiq:
+    min_class: Critical
+    top_hypothesis: { type: CHANGE, service: catalog-service }
+    recurring_match: true

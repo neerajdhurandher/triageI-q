@@ -1,0 +1,15 @@
+api-gateway-1: PYTHONPATH=libs python -m shopsphere_common.launch api-gateway-1 --catalog catalog/services.local.yaml
+api-gateway-2: PYTHONPATH=libs python -m shopsphere_common.launch api-gateway-2 --catalog catalog/services.local.yaml
+users-service-1: PYTHONPATH=libs python -m shopsphere_common.launch users-service-1 --catalog catalog/services.local.yaml
+catalog-service-1: PYTHONPATH=libs python -m shopsphere_common.launch catalog-service-1 --catalog catalog/services.local.yaml
+cart-service-1: PYTHONPATH=libs python -m shopsphere_common.launch cart-service-1 --catalog catalog/services.local.yaml
+inventory-service-1: PYTHONPATH=libs python -m shopsphere_common.launch inventory-service-1 --catalog catalog/services.local.yaml
+orders-service-1: PYTHONPATH=libs python -m shopsphere_common.launch orders-service-1 --catalog catalog/services.local.yaml
+orders-service-2: PYTHONPATH=libs python -m shopsphere_common.launch orders-service-2 --catalog catalog/services.local.yaml
+payments-service-1: PYTHONPATH=libs python -m shopsphere_common.launch payments-service-1 --catalog catalog/services.local.yaml
+payments-service-2: PYTHONPATH=libs python -m shopsphere_common.launch payments-service-2 --catalog catalog/services.local.yaml
+shipping-service-1: PYTHONPATH=libs python -m shopsphere_common.launch shipping-service-1 --catalog catalog/services.local.yaml
+notifications-service-1: PYTHONPATH=libs python -m shopsphere_common.launch notifications-service-1 --catalog catalog/services.local.yaml
+external-sim-1: PYTHONPATH=libs python -m shopsphere_common.launch external-sim-1 --catalog catalog/services.local.yaml
+shopsphere-ops-1: PYTHONPATH=libs python -m shopsphere_common.launch shopsphere-ops-1 --catalog catalog/services.local.yaml
+traffic-gen: PYTHONPATH=libs:traffic-gen python -m trafficgen

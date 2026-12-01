@@ -1,0 +1,8 @@
+project: SUP
+issuetype: Support
+priority: Minor
+component: notifications-service
+labels: [customer-reported]
+summary: "Order confirmation email did not arrive #{n}"
+description: |
+  Customer report {n} of {count}: the order was placed but no confirmation email arrived.

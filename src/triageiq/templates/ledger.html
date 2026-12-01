@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Noise ledger{% endblock %}
+{% block content %}
+<p class="eyebrow">Incident operations / audit</p><h1>Noise ledger</h1>
+<p class="sub">Every grouping decision is recorded. Merged events still contribute to ranking.</p>
+<section><h2>Decision history</h2>
+{% if rows %}<div class="scroll"><table><thead><tr><th>Decision</th><th>Event</th><th>Reason</th><th>Rule</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.decision }}</td><td><a href="/clusters/{{ row.cluster_id }}">{{ row.event_id }}</a></td><td>{{ row.reason }}</td><td>{{ row.rule_version }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p>No decisions recorded.</p>{% endif %}</section>
+{% endblock %}

@@ -1,0 +1,9 @@
+project: SUP
+issuetype: Support
+priority: Major
+component: orders-service
+labels: [customer-reported, checkout]
+summary: "Checkout is very slow or times out #{n}"
+description: |
+  Customer report {n} of {count}: pressing "Place order" spins for a long time and then shows an error.
+  The cart is still full afterwards.
