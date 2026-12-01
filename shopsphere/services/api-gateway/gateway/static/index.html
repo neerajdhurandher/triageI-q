@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopSphere</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1c2430; }
+  header { background: #0b3d91; color: #fff; padding: 12px 24px; display: flex; gap: 16px; align-items: center; }
+  header h1 { font-size: 20px; margin: 0; flex: 1; }
+  main { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; padding: 24px; max-width: 1200px; margin: auto; }
+  section { background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  h2 { font-size: 16px; margin-top: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .card { border: 1px solid #e3e6ea; border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .muted { color: #667085; font-size: 12px; }
+  button { background: #0b3d91; color: #fff; border: 0; border-radius: 4px; padding: 6px 10px; cursor: pointer; }
+  button.secondary { background: #e3e6ea; color: #1c2430; }
+  input, select { padding: 6px; border: 1px solid #cdd2d8; border-radius: 4px; }
+  #status { padding: 8px 24px; font-size: 13px; }
+  .err { color: #b42318; } .ok { color: #067647; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { text-align: left; padding: 4px 0; border-bottom: 1px solid #eef0f2; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ShopSphere</h1>
+  <span id="who" class="muted" style="color:#cfe0ff">signed out</span>
+  <input id="username" value="shopper0001" size="12" aria-label="username">
+  <button id="login">Sign in</button>
+</header>
+<div id="status"></div>
+<main>
+  <section>
+    <h2>Products</h2>
+    <p>
+      <input id="q" placeholder="Search">
+      <select id="category"><option value="">All categories</option></select>
+      <button id="search">Search</button>
+    </p>
+    <div id="products" class="grid"></div>
+    <p><button class="secondary" id="prev">Prev</button> <span id="page" class="muted">page 1</span> <button class="secondary" id="next">Next</button></p>
+  </section>
+  <div>
+    <section>
+      <h2>Cart</h2>
+      <div id="cart" class="muted">Sign in to use the cart.</div>
+      <p>
+        <select id="method"><option value="card">Card</option><option value="wallet">Wallet</option></select>
+        <button id="checkout">Check out</button>
+      </p>
+    </section>
+    <section style="margin-top:16px">
+      <h2>Recent orders</h2>
+      <div id="orders" class="muted">None yet.</div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let token = null, page = 1;
+const money = c => "$" + (c / 100).toFixed(2);
+const say = (text, cls) => { $("status").textContent = text; $("status").className = cls || ""; };
+
+async function api(path, options = {}) {
+  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+  if (token) headers.Authorization = "Bearer " + token;
+  const resp = await fetch(path, { ...options, headers });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error((data.message || data.error || resp.statusText) + " (HTTP " + resp.status + ")");
+  return data;
+}
+
+async function loadProducts() {
+  try {
+    const params = new URLSearchParams({ q: $("q").value, page });
+    if ($("category").value) params.set("category", $("category").value);
+    const data = await api("/api/products?" + params);
+    $("products").innerHTML = data.items.map(p => `<div class="card"><b>${p.name}</b>
+      <span class="muted">${p.sku} · ${p.stock || ""}</span><span>${money(p.price_cents)}</span>
+      <button data-add="${p.id}">Add to cart</button></div>`).join("");
+    $("page").textContent = "page " + data.page + " of " + Math.max(1, Math.ceil(data.total / data.page_size));
+  } catch (e) { say(e.message, "err"); }
+}
+
+async function loadCart() {
+  if (!token) return;
+  try {
+    const cart = await api("/api/cart");
+    $("cart").innerHTML = cart.items.length ? "<table>" + cart.items.map(i =>
+      `<tr><td>${i.name} × ${i.qty}</td><td>${money(i.unit_price_cents * i.qty)}</td><td><button class="secondary" data-del="${i.id}">x</button></td></tr>`).join("") +
+      `<tr><td>Tax</td><td colspan="2">${money(cart.tax_cents)}</td></tr><tr><th>Total</th><th colspan="2">${money(cart.total_cents)}</th></tr></table>` : "Cart is empty.";
+  } catch (e) { say(e.message, "err"); }
+}
+
+async function loadOrders() {
+  if (!token) return;
+  try {
+    const data = await api("/api/orders?limit=5");
+    $("orders").innerHTML = data.orders.length ? "<table>" + data.orders.map(o =>
+      `<tr><td>${o.id}</td><td>${o.status}</td><td>${money(o.total_cents)}</td></tr>`).join("") + "</table>" : "None yet.";
+  } catch (e) { say(e.message, "err"); }
+}
+
+$("login").onclick = async () => {
+  try {
+    const data = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ username: $("username").value }) });
+    token = data.token; $("who").textContent = data.user.display_name;
+    say("Signed in", "ok"); loadCart(); loadOrders();
+  } catch (e) { say(e.message, "err"); }
+};
+$("search").onclick = () => { page = 1; loadProducts(); };
+$("prev").onclick = () => { page = Math.max(1, page - 1); loadProducts(); };
+$("next").onclick = () => { page += 1; loadProducts(); };
+$("products").onclick = async e => {
+  const id = e.target.dataset.add; if (!id) return;
+  if (!token) return say("Sign in first", "err");
+  try { await api("/api/cart/items", { method: "POST", body: JSON.stringify({ product_id: id, qty: 1 }) }); say("Added", "ok"); loadCart(); }
+  catch (err) { say(err.message, "err"); }
+};
+$("cart").onclick = async e => {
+  const id = e.target.dataset.del; if (!id) return;
+  try { await api("/api/cart/items/" + id, { method: "DELETE" }); loadCart(); } catch (err) { say(err.message, "err"); }
+};
+$("checkout").onclick = async () => {
+  if (!token) return say("Sign in first", "err");
+  const payment = $("method").value === "card"
+    ? { method: "card", card: { brand: "visa", last4: "4242", exp_month: 12, exp_year: 2030 } }
+    : { method: "wallet", wallet: { provider: "applepay" } };
+  try {
+    const order = await api("/api/checkout", { method: "POST", headers: { "Idempotency-Key": crypto.randomUUID() }, body: JSON.stringify({ payment }) });
+    say("Order " + order.id + " " + order.status, "ok"); loadCart(); loadOrders();
+  } catch (e) { say(e.message, "err"); }
+};
+
+(async () => {
+  try {
+    const data = await api("/api/categories");
+    $("category").innerHTML += data.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+  } catch (e) { /* the category filter is optional */ }
+  loadProducts();
+})();
+</script>
+</body>
+</html>

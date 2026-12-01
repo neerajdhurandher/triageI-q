@@ -1,0 +1,28 @@
+name: inventory-pool-config
+description: Connection pool of inventory-service is cut from 20 to 2
+duration: 10m
+steps:
+  - at: 0m
+    action: traffic.set
+    multiplier: 2
+  - at: 1m
+    action: config
+    service: inventory-service
+    key: db_pool_size
+    value: 2
+    author: sre-bot
+    notes: Reduce pool to lower database connections
+    as: pool_change
+  - at: 5m
+    action: jira.create
+    template: support/checkout-timeout
+    count: 2
+    spread: 3m
+  - at: 9m
+    action: traffic.set
+    multiplier: 1
+expect:
+  root_cause: { category: BAD_CONFIG, service: inventory-service, change: "@pool_change" }
+  triageiq:
+    min_class: Critical
+    top_hypothesis: { type: CHANGE, service: inventory-service }

@@ -1,0 +1,38 @@
+name: noise-storm
+description: Flapping health checks, disk and memory warnings and a notification backlog, with no real incident
+duration: 12m
+steps:
+  - at: 0m
+    action: fault.add
+    service: notifications-service
+    type: health_flap
+    params: { probability: 0.5, mode: fail }
+    duration: 12m
+  - at: 0m
+    action: fault.add
+    service: shipping-service
+    type: resource_pressure
+    params: { resource: disk, ratio: 0.88 }
+    duration: 12m
+  - at: 1m
+    action: fault.add
+    service: notifications-service
+    type: exception
+    params: { point: notifications.send, exception: ConnectionError, message: smtp relay unreachable, probability: 0.8 }
+    duration: 8m
+  - at: 2m
+    action: fault.add
+    service: catalog-service
+    type: resource_pressure
+    params: { resource: memory, bytes: 700000000 }
+    duration: 8m
+  - at: 3m
+    action: jira.create
+    template: support/order-email-missing
+    count: 2
+    spread: 4m
+expect:
+  root_cause: { category: NOISE }
+  triageiq:
+    max_critical_slack_alerts: 0
+    noise_ledger: [FLAPPING, LOW_ACTIONABILITY, DEDUPED]

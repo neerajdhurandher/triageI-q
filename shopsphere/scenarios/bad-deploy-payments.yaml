@@ -1,0 +1,28 @@
+name: bad-deploy-payments
+description: Card tokenizer regression shipped in payments-service 2.14.0
+duration: 12m
+steps:
+  - at: 0m
+    action: deploy
+    service: payments-service
+    version: "2.14.0"
+    author: ci-bot
+    notes: Tokenizer refactor
+    as: bad_deploy
+  - at: 3m
+    action: jira.create
+    template: support/card-payment-failed
+    count: 3
+    spread: 4m
+  - at: 7m
+    action: beacon.ack
+    match: { rule_id: payments-5xx-ratio }
+    actor: oncall-payments-1
+  - at: 10m
+    action: pause # presenter rolls back from the ops UI
+expect: # test harness only, never visible to TriageIQ
+  root_cause: { category: BAD_DEPLOY, service: payments-service, change: "@bad_deploy" }
+  triageiq:
+    min_class: Blocker
+    top_hypothesis: { type: CHANGE, service: payments-service }
+    max_slack_messages_before_rca: 1

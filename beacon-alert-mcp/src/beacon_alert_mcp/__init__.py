@@ -1,0 +1,1 @@
+"""Local ShopSphere alert monitoring."""
